@@ -1023,13 +1023,16 @@ bool GSDeviceVK::CreateCommandBuffers()
 bool GSDeviceVK::CreateGlobalDescriptorPool()
 {
 	static constexpr const VkDescriptorPoolSize pool_sizes[] = {
-		{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, 2},
-		{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         3},
+		{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, 256},
+		{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         256},
+		{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1024},
+		{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,          512},
+		{VK_DESCRIPTOR_TYPE_SAMPLER,                256},
 	};
 
 	VkDescriptorPoolCreateInfo pool_create_info = {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
 	pool_create_info.flags   = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-	pool_create_info.maxSets = 1024; // TODO: tweak this
+	pool_create_info.maxSets = 4096;
 	pool_create_info.poolSizeCount = std::size(pool_sizes);
 	pool_create_info.pPoolSizes    = pool_sizes;
 

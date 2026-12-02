@@ -383,6 +383,7 @@ Pcsx2Config::SpeedhackOptions::SpeedhackOptions()
 	WaitLoop = true;
 	IntcStat = true;
 	vuFlagHack = true;
+	vuThread = true;
 	vu1Instant = true;
 }
 
@@ -413,7 +414,11 @@ void Pcsx2Config::SpeedhackOptions::LoadSave(SettingsWrapper& wrap)
 }
 
 Pcsx2Config::ProfilerOptions::ProfilerOptions()
+#ifdef NDEBUG
+	: bitset(0)
+#else
 	: bitset(0xfffffffe)
+#endif
 {
 }
 
@@ -716,7 +721,8 @@ Pcsx2Config::GSOptions::GSOptions()
 	PCRTCOffsets = false;
 	PCRTCOverscan = false;
 	IntegerScaling = false;
-	LinearPresent = GSPostBilinearMode::BilinearSmooth;
+	LinearPresent = GSPostBilinearMode::BilinearSharp;
+	VsyncEnable = true;
 	UseDebugDevice = false;
 	UseBlitSwapChain = false;
 	DisableShaderCache = false;

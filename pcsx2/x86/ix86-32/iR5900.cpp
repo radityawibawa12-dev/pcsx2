@@ -49,8 +49,8 @@ static bool g_resetEeScalingStats = false;
 #define PC_GETBLOCK(x) PC_GETBLOCK_(x, recLUT)
 
 u32 maxrecmem = 0;
-alignas(16) static uptr recLUT[_64kb];
-alignas(16) static u32 hwLUT[_64kb];
+alignas(64) static uptr recLUT[_64kb];
+alignas(64) static u32 hwLUT[_64kb];
 
 static __fi u32 HWADDR(u32 mem) { return hwLUT[mem >> 16] + mem; }
 
@@ -59,7 +59,7 @@ bool s_nBlockInterlocked = false; // Block is VU0 interlocked
 u32 pc; // recompiler pc
 int g_branch; // set for branch
 
-alignas(16) GPR_reg64 g_cpuConstRegs[32] = {};
+alignas(64) GPR_reg64 g_cpuConstRegs[32] = {};
 u32 g_cpuHasConstReg = 0, g_cpuFlushedConstReg = 0;
 bool g_cpuFlushedPC, g_cpuFlushedCode, g_recompilingDelaySlot, g_maySignalException;
 
@@ -629,14 +629,14 @@ static void recReserve()
 	recReserveRAM();
 
 	pxAssertRel(!s_pInstCache, "InstCache not allocated");
-	s_nInstCacheSize = 128;
-	s_pInstCache = (EEINST*)malloc(sizeof(EEINST) * s_nInstCacheSize);
+	s_nInstCacheSize = 512;
+	s_pInstCache = (EEINST*)_aligned_malloc(sizeof(EEINST) * s_nInstCacheSize, 64);
 	if (!s_pInstCache)
 		pxFailRel("Failed to allocate R5900 InstCache array");
 }
 
-alignas(16) static u16 manual_page[Ps2MemSize::TotalRam >> 12];
-alignas(16) static u8 manual_counter[Ps2MemSize::TotalRam >> 12];
+alignas(64) static u16 manual_page[Ps2MemSize::TotalRam >> 12];
+alignas(64) static u8 manual_counter[Ps2MemSize::TotalRam >> 12];
 
 ////////////////////////////////////////////////////
 static void recResetRaw()
@@ -689,7 +689,7 @@ void recShutdown()
 
 	recRAM = recROM = recROM1 = recROM2 = nullptr;
 
-	safe_free(s_pInstCache);
+	safe_aligned_free(s_pInstCache);
 	s_nInstCacheSize = 0;
 
 	recPtr = nullptr;
@@ -2556,9 +2556,9 @@ StartRecomp:
 	{
 		if (s_nInstCacheSize < (s_nEndBlock - startpc) / 4 + 1)
 		{
-			free(s_pInstCache);
-			s_nInstCacheSize = (s_nEndBlock - startpc) / 4 + 10;
-			s_pInstCache = (EEINST*)malloc(sizeof(EEINST) * s_nInstCacheSize);
+			_aligned_free(s_pInstCache);
+			s_nInstCacheSize = (s_nEndBlock - startpc) / 4 + 64;
+			s_pInstCache = (EEINST*)_aligned_malloc(sizeof(EEINST) * s_nInstCacheSize, 64);
 			pxAssert(s_pInstCache != NULL);
 		}
 

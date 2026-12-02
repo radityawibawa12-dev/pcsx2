@@ -693,7 +693,7 @@ void MTGS::SendDataPacket()
 	else
 	{
 		s_CopyDataTally += s_packet_size;
-		if (s_CopyDataTally > 0x2000)
+		if (s_CopyDataTally > 0x4000)
 			SetEvent();
 	}
 
@@ -774,9 +774,13 @@ void MTGS::GenericStall(uint size)
 		{
 			//Console.WriteLn( Color_StrongGray, "(EEcore Spin) PrepDataPacket!" );
 			SetEvent();
+			u32 spin_count = 0;
 			while (true)
 			{
-				Threading::SpinWait();
+				if (++spin_count < 64)
+					Threading::SpinWait();
+				else
+					std::this_thread::yield();
 				readpos = s_ReadPos.load(std::memory_order_acquire);
 
 				if (writepos < readpos)
@@ -854,7 +858,7 @@ void MTGS::SendSimpleGSPacket(Command type, u32 offset, u32 size, GIF_PATH path)
 	if (!IsDevBuild || !EmuConfig.GS.SynchronousMTGS) [[likely]]
 	{
 		s_CopyDataTally += size / 16;
-		if (s_CopyDataTally > 0x2000)
+		if (s_CopyDataTally > 0x4000)
 			SetEvent();
 	}
 }

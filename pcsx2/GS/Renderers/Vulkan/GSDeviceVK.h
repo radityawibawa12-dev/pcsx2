@@ -83,6 +83,12 @@ public:
 	/// Returns true if running on an AMD GPU.
 	__fi bool IsDeviceAMD() const { return (m_device_properties.vendorID == 0x1002); }
 
+	/// Returns true if running on an Intel GPU.
+	__fi bool IsDeviceIntel() const { return (m_device_properties.vendorID == 0x8086); }
+
+	/// Returns true if the GPU uses Unified Memory Architecture (integrated GPU).
+	__fi bool IsUnifiedMemory() const { return (m_device_properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU); }
+
 	// Creates a simple render pass.
 	VkRenderPass GetRenderPass(
 		VkFormat color_format, VkFormat depth_as_color_format, VkFormat depth_format,

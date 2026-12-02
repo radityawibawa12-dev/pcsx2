@@ -9,7 +9,7 @@ include(GNUInstallDirs)
 option(ENABLE_TESTS "Enables building the unit tests" ON)
 option(ENABLE_QT_UI "Enables building the PCSX2 Qt interface." ON)
 option(ENABLE_GSRUNNER "Enables building the GSRunner by default.  It can still be built with `make pcsx2-gsrunner` otherwise." OFF)
-option(LTO_PCSX2_CORE "Enable LTO/IPO/LTCG on the subset of pcsx2 that benefits most from it but not anything else")
+option(LTO_PCSX2_CORE "Enable LTO/IPO/LTCG on the subset of pcsx2 that benefits most from it but not anything else" ON)
 option(USE_VTUNE "Plug VTUNE to profile GS JIT.")
 option(PACKAGE_MODE "Use this option to ease packaging of PCSX2 (developer/distribution option)")
 option(BUNDLE_EMOJI_FONT "Bundles Noto Color Emoji for systems whose system emoji font isn't usable by freetype" ON)
@@ -165,7 +165,10 @@ else()
 	add_compile_options(-pipe -fvisibility=hidden -pthread)
 	add_compile_options(
 		"$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>"
+		"$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-O3>"
+		"$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-flto>"
 	)
+	add_link_options($<$<CONFIG:Release>:-flto>)
 endif()
 
 set(CONFIG_REL_NO_DEB $<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>)
@@ -200,6 +203,25 @@ if(LINUX)
 endif()
 
 if(MSVC)
+	if(NOT USE_CLANG_CL)
+		add_compile_options(
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/O2>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Oi>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Ot>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/GL>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/fp:fast>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/arch:AVX2>
+		)
+		add_link_options($<$<CONFIG:Release>:/LTCG>)
+	else()
+		add_compile_options(
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-O3>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-mavx2>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-mfma>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-flto>
+		)
+		add_link_options($<$<CONFIG:Release>:-flto>)
+	endif()
 	# Enable PDB generation in release builds
 	add_compile_options(
 		$<$<AND:${CONFIG_REL_NO_DEB},$<COMPILE_LANGUAGE:C,CXX,ASM_MASM>>:/Zi>
