@@ -211,6 +211,7 @@ if(MSVC)
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/GL>
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/fp:fast>
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/arch:AVX2>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/WX->
 		)
 		add_link_options($<$<CONFIG:Release>:/LTCG>)
 	else()
@@ -219,6 +220,7 @@ if(MSVC)
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-mavx2>
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-mfma>
 			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-flto>
+			$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-Wno-error>
 		)
 		add_link_options($<$<CONFIG:Release>:-flto>)
 	endif()

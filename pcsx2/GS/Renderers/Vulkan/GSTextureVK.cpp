@@ -11,6 +11,10 @@
 #include "common/Console.h"
 #include "common/BitUtils.h"
 
+#ifdef __AVX2__
+#include <immintrin.h>
+#endif
+
 VkFramebuffer GSTextureVK::CreateNullFramebuffer(u32 w, u32 h)
 {
 	const VkRenderPass rp = GSDeviceVK::GetInstance()->GetRenderPass(
@@ -374,7 +378,39 @@ void GSTextureVK::CopyTextureDataForUpload(void* dst, const void* src, u32 pitch
 {
 	const u32 block_size = GetCompressedBlockSize();
 	const u32 count = (height + (block_size - 1)) / block_size;
-	StringUtil::StrideMemCpy(dst, upload_pitch, src, pitch, std::min(upload_pitch, pitch), count);
+	const u32 copy_size = std::min(upload_pitch, pitch);
+#ifdef __AVX2__
+	u8* dst_ptr = static_cast<u8*>(dst);
+	const u8* src_ptr = static_cast<const u8*>(src);
+	if (pitch == upload_pitch && copy_size >= 32)
+	{
+		const size_t total_bytes = static_cast<size_t>(copy_size) * count;
+		size_t i = 0;
+		for (; i + 32 <= total_bytes; i += 32)
+		{
+			const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src_ptr + i));
+			_mm256_storeu_si256(reinterpret_cast<__m256i*>(dst_ptr + i), v);
+		}
+		if (i < total_bytes)
+			std::memcpy(dst_ptr + i, src_ptr + i, total_bytes - i);
+		return;
+	}
+	for (u32 row = 0; row < count; ++row)
+	{
+		u32 col = 0;
+		for (; col + 32 <= copy_size; col += 32)
+		{
+			const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(src_ptr + col));
+			_mm256_storeu_si256(reinterpret_cast<__m256i*>(dst_ptr + col), v);
+		}
+		if (col < copy_size)
+			std::memcpy(dst_ptr + col, src_ptr + col, copy_size - col);
+		dst_ptr += upload_pitch;
+		src_ptr += pitch;
+	}
+#else
+	StringUtil::StrideMemCpy(dst, upload_pitch, src, pitch, copy_size, count);
+#endif
 }
 
 VkBuffer GSTextureVK::AllocateUploadStagingBuffer(const void* data, u32 pitch, u32 upload_pitch, u32 height) const
@@ -718,7 +754,8 @@ void GSTextureVK::TransitionSubresourcesToLayout(
 	// ReadWriteImage -> Write only layout -> Feedback transitions works fine.
 	// Not every broken transition gives broken rendering, the Shadow of the colossus eagle dump is fine after the 1st frame.
 	// Transition to a write only layout using an extra barrier, then to feedback fixes this issue.
-	if (old_layout == Layout::ReadWriteImage && new_layout != Layout::ColorAttachment && new_layout != Layout::ReadWriteImage)
+	if (GSDeviceVK::GetInstance()->IsDeviceAMD() &&
+		old_layout == Layout::ReadWriteImage && new_layout != Layout::ColorAttachment && new_layout != Layout::ReadWriteImage)
 	{
 		GL_INS("VK: Doing extra transition for broken RDNA2 feedback transitions");
 		TransitionSubresourcesToLayout(command_buffer, 0, num_levels, old_layout, Layout::ColorAttachment);

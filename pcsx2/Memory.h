@@ -54,9 +54,9 @@ namespace HostMemoryMap
 	// Code
 	//////////////////////////////////////////////////////////////////////////
 
-	// EE recompiler code cache area (64mb)
+	// EE recompiler code cache area (128mb)
 	static constexpr u32 EErecOffset = 0x00000000;
-	static constexpr u32 EErecSize = 0x4000000;
+	static constexpr u32 EErecSize = 0x8000000;
 
 	// IOP recompiler code cache area (32mb)
 	static constexpr u32 IOPrecOffset = EErecOffset + EErecSize;
@@ -70,13 +70,13 @@ namespace HostMemoryMap
 	static constexpr u32 VIF1recOffset = VIF0recOffset + VIF0recSize;
 	static constexpr u32 VIF1recSize = 0x800000;
 
-	// microVU1 recompiler code cache area (64mb)
+	// microVU0 recompiler code cache area (96mb)
 	static constexpr u32 mVU0recOffset = VIF1recOffset + VIF1recSize;
-	static constexpr u32 mVU0recSize = 0x4000000;
+	static constexpr u32 mVU0recSize = 0x6000000;
 
-	// microVU0 recompiler code cache area (64mb)
+	// microVU1 recompiler code cache area (128mb)
 	static constexpr u32 mVU1recOffset = mVU0recOffset + mVU0recSize;
-	static constexpr u32 mVU1recSize = 0x4000000;
+	static constexpr u32 mVU1recSize = 0x8000000;
 
 	// SSE-optimized VIF unpack functions (1mb)
 	static constexpr u32 VIFUnpackRecOffset = mVU1recOffset + mVU1recSize;

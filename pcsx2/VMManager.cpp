@@ -2335,15 +2335,16 @@ void VMManager::Internal::Throttle(bool vsync_start)
 	// If any integer value of milliseconds exists, sleep it off.
 	// Prior comments suggested that 1-2 ms sleeps were inaccurate on some OSes;
 	// further testing suggests instead that this was utter bullshit.
-	if (msec > 1)
+	if (msec > 2)
 	{
-		Threading::Sleep(msec - 1);
+		Threading::Sleep(msec - 2);
 	}
 
 	// Conversion to milliseconds loses some precision; after sleeping off whole milliseconds,
 	// spin the thread without sleeping until we finally reach our expected end time.
 	while (GetCPUTicks() < uExpectedEnd)
 	{
+		Threading::SpinWait();
 	}
 
 	if (!vsync_start)
